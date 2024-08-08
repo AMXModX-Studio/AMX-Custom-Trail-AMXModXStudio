@@ -22,7 +22,7 @@ enum _: eSpriteData {
 enum _: ePlayerData {
 	eEnable,
 	eSprite,
-	eSpriteColors[3],
+	eSpriteColor,
 	eSpriteLife,
 	eSpriteSize,
 	eSpriteBrightness
@@ -75,7 +75,8 @@ enum _: eMenuSpriteData {
 };
 new g_aMenuSpriteData[eMenuSpriteData];
 
-new Array:g_aMenuItems[MAX_PLAYERS + 1], g_iMenuPosition[MAX_PLAYERS + 1];
+new Array:g_aMenuItems[MAX_PLAYERS + 1];
+new g_iMenuPosition[MAX_PLAYERS + 1];
 new Array:g_aSprites;
 
 public plugin_precache() {
@@ -143,10 +144,45 @@ public plugin_precache() {
 }
 
 public @GetColors() {
-	g_iDataColors[eWhite][eColorDataName] = "Белый";
+	g_iDataColors[eWhite][eColorDataName] = "PT_MENU_MAIN_COLOR_WHITE";
 	g_iDataColors[eWhite][eColorDataRed] = 255;
 	g_iDataColors[eWhite][eColorDataGreen] = 255;
 	g_iDataColors[eWhite][eColorDataBlue] = 255;
+
+	g_iDataColors[eRed][eColorDataName] = "PT_MENU_MAIN_COLOR_RED";
+	g_iDataColors[eRed][eColorDataRed] = 255;
+	g_iDataColors[eRed][eColorDataGreen] = 0;
+	g_iDataColors[eRed][eColorDataBlue] = 0;
+
+	g_iDataColors[eOrange][eColorDataName] = "PT_MENU_MAIN_COLOR_ORANGE";
+	g_iDataColors[eOrange][eColorDataRed] = 255;
+	g_iDataColors[eOrange][eColorDataGreen] = 165;
+	g_iDataColors[eOrange][eColorDataBlue] = 0;
+
+	g_iDataColors[eYellow][eColorDataName] = "PT_MENU_MAIN_COLOR_YELLOW";
+	g_iDataColors[eYellow][eColorDataRed] = 250;
+	g_iDataColors[eYellow][eColorDataGreen] = 250;
+	g_iDataColors[eYellow][eColorDataBlue] = 55;
+	
+	g_iDataColors[eGreen][eColorDataName] = "PT_MENU_MAIN_COLOR_GREEN";
+	g_iDataColors[eGreen][eColorDataRed] = 0;
+	g_iDataColors[eGreen][eColorDataGreen] = 255;
+	g_iDataColors[eGreen][eColorDataBlue] = 0;
+	
+	g_iDataColors[eOceane][eColorDataName] = "PT_MENU_MAIN_COLOR_OCEANE";
+	g_iDataColors[eOceane][eColorDataRed] = 79;
+	g_iDataColors[eOceane][eColorDataGreen] = 66;
+	g_iDataColors[eOceane][eColorDataBlue] = 181;
+	
+	g_iDataColors[eBlue][eColorDataName] = "PT_MENU_MAIN_COLOR_BLUE";
+	g_iDataColors[eBlue][eColorDataRed] = 0;
+	g_iDataColors[eBlue][eColorDataGreen] = 0;
+	g_iDataColors[eBlue][eColorDataBlue] = 255;
+	
+	g_iDataColors[ePurple][eColorDataName] = "PT_MENU_MAIN_COLOR_PURPLE";
+	g_iDataColors[ePurple][eColorDataRed] = 255;
+	g_iDataColors[ePurple][eColorDataGreen] = 0;
+	g_iDataColors[ePurple][eColorDataBlue] = 255;
 	
 }
 
@@ -234,9 +270,7 @@ public @GetCvars() {
 public client_putinserver(iPlayer) {
 	g_sPlayerSprite[iPlayer][eEnable] = false;
 	g_sPlayerSprite[iPlayer][eSprite] = 0;
-	g_sPlayerSprite[iPlayer][eSpriteColors][0] = 0;
-	g_sPlayerSprite[iPlayer][eSpriteColors][1] = 0;
-	g_sPlayerSprite[iPlayer][eSpriteColors][2] = 0;
+	g_sPlayerSprite[iPlayer][eSpriteColor] = 0;
 	g_sPlayerSprite[iPlayer][eSpriteLife] = 0;
 	g_sPlayerSprite[iPlayer][eSpriteSize] = 0;
 	g_sPlayerSprite[iPlayer][eSpriteBrightness] = 0;
@@ -252,27 +286,41 @@ Show_MainMenu(iPlayer) {
 	new aSpriteData[eSpriteData];
 	ArrayGetArray(g_aSprites, g_sPlayerSprite[iPlayer][eSprite], aSpriteData);
 
-	new sMenu[MAX_MENU_LENGTH], iKeys = (1<<0|1<<1|1<<2|1<<3|1<<4|1<<5|1<<9), 
+	new sMenu[MAX_MENU_LENGTH], iKeys = (1<<6|1<<9), 
 	iLen = formatex(sMenu, charsmax(sMenu), "\w%l^n^n", "PT_MENU_MAIN_TITLE");
 	if(g_sPlayerSprite[iPlayer][eEnable]) {
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r1. \y%l^n", "PT_MENU_MAIN_SPRITES", aspriteData[eName]);
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", "PT_MENU_MAIN_COLOR");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", "PT_MENU_MAIN_LIFE");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", "PT_MENU_MAIN_SIZE");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n^n", "PT_MENU_MAIN_BRIGHT");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n^n", "PT_MENU_MAIN_SET_DEFAULT");
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r1. \y%l^n", "PT_MENU_MAIN_SPRITES", aSpriteData[eSpriteName]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", "PT_MENU_MAIN_COLOR", g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataName]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r3. \y%l^n", "PT_MENU_MAIN_LIFE", g_aMenuSpriteData[eMenuLife][g_sPlayerSprite[iPlayer][eSpriteLife]][eLang]); // Bug
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r4. \y%l^n", "PT_MENU_MAIN_SIZE", g_aMenuSpriteData[eMenuSize][g_sPlayerSprite[iPlayer][eSpriteSize]][eLang]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r5. \y%l^n^n", "PT_MENU_MAIN_BRIGHT", g_aMenuSpriteData[eMenuBright][g_sPlayerSprite[iPlayer][eSpriteBrightness]][eLang]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r6. \y%l^n^n", "PT_MENU_MAIN_SET_DEFAULT");
+		iKeys |= (1<<0|1<<1|1<<2|1<<3|1<<4|1<<5);
 	}
 	else {
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d1. \y%l^n", "PT_MENU_MAIN_SPRITES", g_sPlayerSprite[iPlayer][eSprite]);
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n", "PT_MENU_MAIN_COLOR");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n", "PT_MENU_MAIN_LIFE");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n", "PT_MENU_MAIN_SIZE");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n^n", "PT_MENU_MAIN_BRIGHT");
-		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n^n", "PT_MENU_MAIN_SET_DEFAULT");
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d1. \y%l^n", "PT_MENU_MAIN_SPRITES", aSpriteData[eSpriteName]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d2. \y%l^n", "PT_MENU_MAIN_COLOR", g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataName]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d3. \y%l^n", "PT_MENU_MAIN_LIFE", g_aMenuSpriteData[eMenuLife][g_sPlayerSprite[iPlayer][eSpriteLife]][eLang]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d4. \y%l^n", "PT_MENU_MAIN_SIZE", g_aMenuSpriteData[eMenuSize][g_sPlayerSprite[iPlayer][eSpriteSize]][eLang]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d5. \y%l^n^n", "PT_MENU_MAIN_BRIGHT", g_aMenuSpriteData[eMenuBright][g_sPlayerSprite[iPlayer][eSpriteBrightness]][eLang]);
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\d6. \y%l^n^n", "PT_MENU_MAIN_SET_DEFAULT");
 	}
-	iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", g_sPlayerSprite[iPlayer][eEnable] ? 
+	iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r7. \y%l^n", g_sPlayerSprite[iPlayer][eEnable] ? 
 		"PT_MENU_MAIN_DISABLE" : "PT_MENU_MAIN_ENABLE");
 
-	formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r2. \y%l", "PT_MENU_EXIT");
+	formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r0. \y%l", "PT_MENU_EXIT");
 	show_menu(iPlayer, iKeys, sMenu, -1, MENU_MAIN_ID);
+}
+
+public Handel_MainMenu(iPlayer, iKey) {
+	switch(iKey) {
+		case 0: {
+			return Show_SpriteMenu(iPlayer, g_iMenuPosition[iPlayer] = 0);
+		}
+		case 1: {
+			if(g_sPlayerSprite[iPlayer][eSpriteColors] + 1 >= eColors) {
+				g_sPlayerSprite[iPlayer][eSprite] == 0
+			}
+		}
+	}
 }
