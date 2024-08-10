@@ -1,10 +1,15 @@
 #include <amxmodx>
 #include <amxmisc>
+#include <fakemeta>
 #include <reapi>
 
 #define AUTHOR "NightMira"
-#define VERSION "0.1"
+#define VERSION "0.4"
 #define PLUGIN "[ReAPI] Player Trail"
+
+#define TIME_POSITION_CHECK 5.0
+#define TIME_POSITION_TASK 3.0
+#define INDEX_POSITION_TASK 129910
 
 new const SPRITES_PER_PAGE = 7;
 
@@ -16,7 +21,8 @@ new const MENU_SPRITES_ID[] = "Sprites Menu"
 
 enum _: eSpriteData {
 	eSpritePath[MAX_NAME_LENGTH],
-	eSpriteName[MAX_NAME_LENGTH]
+	eSpriteName[MAX_NAME_LENGTH],
+	eCacheId
 };
 
 enum _: ePlayerData {
@@ -118,9 +124,9 @@ public plugin_precache() {
 					formatex(sSprite, charsmax(sSprite), "sprites/%s/%s.spr", CUSTOM_SPRITES_DIR, sSpritePath);
 					if(file_exists(sSprite)) {
 						if(sSpriteName[0]) {
-							precache_model(sSprite);
-
 							new sSpriteData[eSpriteData];
+							sSpriteData[eCacheId] = precache_model(sSprite);
+
 							sSpriteData[eSpritePath] = sSpritePath;
 							sSpriteData[eSpriteName] = sSpriteName;
 							ArrayPushArray(g_aSprites, sSpriteData);
@@ -322,7 +328,7 @@ Show_MainMenu(iPlayer) {
 		"PT_MENU_MAIN_DISABLE" : "PT_MENU_MAIN_ENABLE");
 
 	formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r0. \y%l", "PT_MENU_EXIT");
-	show_menu(iPlayer, iKeys, sMenu, -1, MENU_MAIN_ID);
+	return show_menu(iPlayer, iKeys, sMenu, -1, MENU_MAIN_ID);
 }
 
 public Handel_MainMenu(iPlayer, iKey) {
@@ -332,7 +338,7 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 1: {
 			if(g_sPlayerSprite[iPlayer][eSpriteColor] + 1 >= eColors) {
-				g_sPlayerSprite[iPlayer][eSpriteColor] == 0;
+				g_sPlayerSprite[iPlayer][eSpriteColor] = 0;
 			}
 			else {
 				g_sPlayerSprite[iPlayer][eSpriteColor]++;
@@ -341,7 +347,7 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 2: {
 			if(g_sPlayerSprite[iPlayer][eSpriteLife] + 1 >= eMenuSpriteData_1) {
-				g_sPlayerSprite[iPlayer][eSpriteLife] == eDefault;
+				g_sPlayerSprite[iPlayer][eSpriteLife] = 1;
 			}
 			else {
 				g_sPlayerSprite[iPlayer][eSpriteLife]++;
@@ -350,7 +356,7 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 3: {
 			if(g_sPlayerSprite[iPlayer][eSpriteSize] + 1 >= eMenuSpriteData_1) {
-				g_sPlayerSprite[iPlayer][eSpriteSize] == 0;
+				g_sPlayerSprite[iPlayer][eSpriteSize] = 1;
 			}
 			else {
 				g_sPlayerSprite[iPlayer][eSpriteSize]++;
@@ -359,7 +365,7 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 4: {
 			if(g_sPlayerSprite[iPlayer][eSpriteBrightness] + 1 >= eMenuSpriteData_1) {
-				g_sPlayerSprite[iPlayer][eSpriteBrightness] == 0;
+				g_sPlayerSprite[iPlayer][eSpriteBrightness] = 1;
 			}
 			else {
 				g_sPlayerSprite[iPlayer][eSpriteBrightness]++;
@@ -372,8 +378,152 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 6: {
 			g_sPlayerSprite[iPlayer][eEnable] = !g_sPlayerSprite[iPlayer][eEnable];
+
+			remove_task(INDEX_POSITION_TASK + iPlayer);
+			remove_trail(iPlayer);
+			
+			set_task(TIME_POSITION_TASK, "check_potision", INDEX_POSITION_TASK + iPlayer, _, _, "b");
+			create_trail(iPlayer);
 			return Show_MainMenu(iPlayer);
 		}
 	}
 	return PLUGIN_HANDLED;
+}
+
+Show_SpriteMenu(iPlayer, iPos) {
+	if(iPos < 0) {
+		return Show_MainMenu(iPlayer);
+	}
+
+	ArrayClear(g_aMenuItems[iPlayer]);
+
+	new iSpriteNum = ArraySize(g_aSprites);
+	new sSpriteData[eSpriteData];
+
+	for(new i = 0; i < iSpriteNum; i++) {
+		ArrayPushCell(g_aMenuItems[iPlayer], i);
+	}
+
+	new iItemNum = ArraySize(g_aMenuItems[iPlayer]);
+	new bool:bSinglePage = bool:(iItemNum < 10);
+	new iItemPerPage = bSinglePage ? 9 : SPRITES_PER_PAGE;
+	new i = min(iPos * iItemPerPage, iItemNum);
+	new iStart = i - (i % iItemPerPage);
+	new iEnd = min(iStart + iItemPerPage, iItemNum);
+
+	g_iMenuPosition[iPlayer] = iStart / iItemPerPage;
+
+	new sMenu[MAX_MENU_LENGTH], iItem, iKeys, iSprite, iLen;
+
+	SetGlobalTransTarget(iPlayer);
+
+	if(bSinglePage) {
+		iLen = formatex(sMenu, charsmax(sMenu), "\w%l^n^n", "PT_MENU_SPRITE_TITLE");
+	}
+	else {
+		iLen = formatex(sMenu, charsmax(sMenu), "\w%l \r[%d|%d]^n^n", "PT_MENU_SPRITE_TITLE", g_iMenuPosition[iPlayer]+1, ((iItemNum - 1) / iItemPerPage) + 1);
+	}
+
+	for(i = iStart; i < iEnd; i++, iItem++) {
+		iSprite = ArrayGetCell(g_aMenuItems[iPlayer], i);
+		ArrayGetArray(g_aSprites, iSprite, sSpriteData);
+
+		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r%d. \y%s^n", iItem + 1, sSpriteData[eSpriteName]);
+		iKeys |= (1<< iItem);
+	}
+
+	if(bSinglePage) {
+		for(i = iItem; i < SPRITES_PER_PAGE; i++) {
+			iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n");
+		}
+
+		if(iEnd < iItemNum) {
+			iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r8. %l", "PT_MENU_NEXT");
+			iKeys |= (1<<7);
+		}
+		else if(g_iMenuPosition[iPlayer]) {
+			iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\d8. %l", "PT_MENU_NEXT");
+		}
+	}
+
+	iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r9. %l", "PT_MENU_BACK");
+	formatex(sMenu[iLen], charsmax(sMenu) - iLen, "^n\r0. %l", "PT_MENU_EXIT");
+	iKeys |= (1<<8|1<<9);
+
+	return show_menu(iPlayer, iKeys, sMenu, -1, MENU_SPRITES_ID);
+}
+
+public @Handel_SpritesMenu(iPlayer, iKey) {
+	if(iKey == 9) {
+		return PLUGIN_HANDLED;
+	}
+	switch(iKey) {
+		case 7: {
+			return Show_SpriteMenu(iPlayer, ++g_iMenuPosition[iPlayer]);
+		}
+		case 8:{
+			return Show_SpriteMenu(iPlayer, --g_iMenuPosition[iPlayer]);
+		}
+		default: {
+			g_sPlayerSprite[iPlayer][eSprite] = ArrayGetCell(g_aMenuItems[iPlayer], g_iMenuPosition[iPlayer] * SPRITES_PER_PAGE + iKey);
+			return Show_SpriteMenu(iPlayer, g_iMenuPosition[iPlayer]);
+		}
+	}
+	return PLUGIN_HANDLED;
+}
+
+public @SetDefault(iPlayer) {
+	g_sPlayerSprite[iPlayer][eSpriteColor] = 0;
+	g_sPlayerSprite[iPlayer][eSpriteLife] = 0;
+	g_sPlayerSprite[iPlayer][eSpriteSize] = 0;
+	g_sPlayerSprite[iPlayer][eSpriteBrightness] = 0;
+}
+
+public create_trail(iPlayer) {
+	if(!is_user_alive(iPlayer) || g_sPlayerSprite[iPlayer][eEnable] == 0) {
+		return false;
+	}
+
+	new sSpriteData[eSpriteData];
+	ArrayGetArray(g_aSprites, g_sPlayerSprite[iPlayer][eSprite], sSpriteData);
+
+	message_begin(MSG_BROADCAST, SVC_TEMPENTITY);
+	write_byte(22);
+	write_short(iPlayer); //Player
+	write_short(sSpriteData[eCacheId]); //sprite
+	write_byte(g_aMenuSpriteData[eMenuLife][eValue][g_sPlayerSprite[iPlayer][eSpriteLife]]); //life
+	write_byte(g_aMenuSpriteData[eMenuSize][eValue][g_sPlayerSprite[iPlayer][eSpriteSize]]); //size
+	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataRed])); //r
+	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataGreen])); //g
+	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataBlue])); //b
+	write_byte(g_aMenuSpriteData[eMenuBright][eValue][g_sPlayerSprite[iPlayer][eSpriteBrightness]]); //Яркость
+	message_end();
+	
+	return true;
+}
+
+public check_potision(iPlayer) {
+	iPlayer -= INDEX_POSITION_TASK;
+	
+	static Float:fTime[33], Float:fOrigin[33][3];
+	
+	if(fTime[iPlayer] + TIME_POSITION_CHECK < get_gametime()) {
+		pev(iPlayer, pev_origin, fOrigin[iPlayer]);
+		fTime[iPlayer] = get_gametime();
+	}
+	
+	new Float:fOriginTwo[3];
+	pev(iPlayer, pev_origin, fOriginTwo);
+	
+	if(fOrigin[iPlayer][0] == fOriginTwo[0] && fOrigin[iPlayer][1] == fOriginTwo[1] && fOrigin[iPlayer][2] == fOriginTwo[2]) {
+		remove_trail(iPlayer);
+		create_trail(iPlayer);
+	}
+}
+
+public remove_trail(iPlayer) {
+	message_begin(MSG_BROADCAST, SVC_TEMPENTITY);
+	write_byte(99);
+	write_short(iPlayer);
+	message_end();
 }

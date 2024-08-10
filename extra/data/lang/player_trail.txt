@@ -9,8 +9,6 @@ PT_MENU_MAIN_SET_DEFAULT = Установить по умолчанию
 PT_MENU_MAIN_DISABLE = Выключить
 PT_MENU_MAIN_ENABLE = Включить 
 
-PT_MENU_EXIT = Выход
-
 PT_MENU_MAIN_COLOR_WHITE = Белый
 PT_MENU_MAIN_COLOR_RED = Красный
 PT_MENU_MAIN_COLOR_ORANGE = Оранжевый
@@ -34,3 +32,9 @@ PT_MENU_MAIN_BRIGHT_DEFAUL = По умолчанию
 PT_MENU_MAIN_BRIGHT_LITTLE = Тусклая
 PT_MENU_MAIN_BRIGHT_MIDDLE = Средняя
 PT_MENU_MAIN_BRIGHT_BIG = Яркая
+
+PT_MENU_SPRITE_TITLE = Меню выбора линии
+
+PT_MENU_NEXT = Вперёд
+PT_MENU_BACK = Назад
+PT_MENU_EXIT = Выход
