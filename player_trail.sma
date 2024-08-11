@@ -4,7 +4,7 @@
 #include <reapi>
 
 #define AUTHOR "NightMira"
-#define VERSION "0.4"
+#define VERSION "0.4.12"
 #define PLUGIN "[ReAPI] Player Trail"
 
 #define TIME_POSITION_CHECK 5.0
@@ -18,6 +18,12 @@ new const CUSTOM_SPRITES_FILE[] = "player_trail.ini";
 
 new const MENU_MAIN_ID[] = "Main Menu"
 new const MENU_SPRITES_ID[] = "Sprites Menu"
+
+new g_iDataSpritesDefault[][][MAX_NAME_LENGTH] = {
+	{"sprites/logo.spr", "Логотип"},
+	{"sprites/laserbeam.spr", "Линия"},
+	{"sprites/lgtning.spr", "Ток"}
+};
 
 enum _: eSpriteData {
 	eSpritePath[MAX_NAME_LENGTH],
@@ -88,7 +94,7 @@ new Array:g_aSprites;
 
 public plugin_precache() {
 	register_plugin(PLUGIN, VERSION, AUTHOR);
-
+	new sSpriteData[eSpriteData];
 	g_aSprites = ArrayCreate(eSpriteData, 0);
 
 	new sPath[MAX_RESOURCE_PATH_LENGTH];
@@ -99,6 +105,12 @@ public plugin_precache() {
 		mkdir(sPath);
 
 	formatex(sPath, charsmax(sPath), "%s/%s", sPath, CUSTOM_SPRITES_FILE);
+
+	for(new i; i < sizeof(g_iDataSpritesDefault); i++) {
+		sSpriteData[eCacheId] = engfunc(EngFunc_PrecacheModel, g_iDataSpritesDefault[i][0]);
+		sSpriteData[eSpriteName] = g_iDataSpritesDefault[i][1];
+		ArrayPushArray(g_aSprites, sSpriteData);
+	}
 
 	if(file_exists(sPath)) {
 		new hFile = fopen(sPath, "rt");
@@ -119,12 +131,11 @@ public plugin_precache() {
 				if(parse(sBuffer, 
 						sSpritePath, charsmax(sSpritePath),
 						sSpriteName, charsmax(sSpriteName)
-					) == 5) {
+					) == 2) {
 
 					formatex(sSprite, charsmax(sSprite), "sprites/%s/%s.spr", CUSTOM_SPRITES_DIR, sSpritePath);
 					if(file_exists(sSprite)) {
 						if(sSpriteName[0]) {
-							new sSpriteData[eSpriteData];
 							sSpriteData[eCacheId] = precache_model(sSprite);
 
 							sSpriteData[eSpritePath] = sSpritePath;
@@ -258,15 +269,15 @@ public @GetCvars() {
 	
 	g_aMenuSpriteData[eMenuSize][eLang][eLow] = 4*eMenuSize+eLow;
 	g_sLang[4*eMenuSize+eLow] = "PT_MENU_MAIN_SIZE_LITTLE";
-	g_aMenuSpriteData[eMenuSize][eValue][eLow] = 100;
+	g_aMenuSpriteData[eMenuSize][eValue][eLow] = 5;
 	
 	g_aMenuSpriteData[eMenuSize][eLang][eMiddle] = 4*eMenuSize+eMiddle;
 	g_sLang[4*eMenuSize+eMiddle] = "PT_MENU_MAIN_SIZE_MIDDLE";
-	g_aMenuSpriteData[eMenuSize][eValue][eMiddle] = 175;
+	g_aMenuSpriteData[eMenuSize][eValue][eMiddle] = 10;
 	
 	g_aMenuSpriteData[eMenuSize][eLang][eLong] = 4*eMenuSize+eLong;
 	g_sLang[4*eMenuSize+eLong] = "PT_MENU_MAIN_SIZE_BIG";
-	g_aMenuSpriteData[eMenuSize][eValue][eLong] = 255;
+	g_aMenuSpriteData[eMenuSize][eValue][eLong] = 20;
 	
 	g_aMenuSpriteData[eMenuBright][eLang][eDefault] = 4*eMenuBright+eDefault;
 	g_sLang[4*eMenuBright+eDefault] = "PT_MENU_MAIN_BRIGHT_DEFAUL";
@@ -295,11 +306,19 @@ public client_putinserver(iPlayer) {
 	g_sPlayerSprite[iPlayer][eSpriteBrightness] = 0;
 }
 
+public client_disconnected(iPlayer) {
+	remove_task(INDEX_POSITION_TASK + iPlayer);
+	remove_trail(iPlayer);
+}
+
 @Command_Menu(iPlayer) {
 	return Show_MainMenu(iPlayer);
 }
 
 Show_MainMenu(iPlayer) {
+	remove_task(INDEX_POSITION_TASK + iPlayer);
+	remove_trail(iPlayer);
+	
 	SetGlobalTransTarget(iPlayer);
 
 	new aSpriteData[eSpriteData];
@@ -308,6 +327,8 @@ Show_MainMenu(iPlayer) {
 	new sMenu[MAX_MENU_LENGTH], iKeys = (1<<6|1<<9), 
 	iLen = formatex(sMenu, charsmax(sMenu), "\w%l^n^n", "PT_MENU_MAIN_TITLE");
 	if(g_sPlayerSprite[iPlayer][eEnable]) {
+		set_task(TIME_POSITION_TASK, "check_potision", INDEX_POSITION_TASK + iPlayer, _, _, "b");
+		create_trail(iPlayer);
 		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r1. \y%l^n", "PT_MENU_MAIN_SPRITES", aSpriteData[eSpriteName]);
 		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r2. \y%l^n", "PT_MENU_MAIN_COLOR", g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataName]);
 		iLen += formatex(sMenu[iLen], charsmax(sMenu) - iLen, "\r3. \y%l^n", "PT_MENU_MAIN_LIFE", g_sLang[g_aMenuSpriteData[eMenuLife][eLang][g_sPlayerSprite[iPlayer][eSpriteLife]]]);
@@ -331,7 +352,7 @@ Show_MainMenu(iPlayer) {
 	return show_menu(iPlayer, iKeys, sMenu, -1, MENU_MAIN_ID);
 }
 
-public Handel_MainMenu(iPlayer, iKey) {
+public @Handel_MainMenu(iPlayer, iKey) {
 	switch(iKey) {
 		case 0: {
 			return Show_SpriteMenu(iPlayer, g_iMenuPosition[iPlayer] = 0);
@@ -378,12 +399,6 @@ public Handel_MainMenu(iPlayer, iKey) {
 		}
 		case 6: {
 			g_sPlayerSprite[iPlayer][eEnable] = !g_sPlayerSprite[iPlayer][eEnable];
-
-			remove_task(INDEX_POSITION_TASK + iPlayer);
-			remove_trail(iPlayer);
-			
-			set_task(TIME_POSITION_TASK, "check_potision", INDEX_POSITION_TASK + iPlayer, _, _, "b");
-			create_trail(iPlayer);
 			return Show_MainMenu(iPlayer);
 		}
 	}
@@ -452,7 +467,6 @@ Show_SpriteMenu(iPlayer, iPos) {
 
 	return show_menu(iPlayer, iKeys, sMenu, -1, MENU_SPRITES_ID);
 }
-
 public @Handel_SpritesMenu(iPlayer, iKey) {
 	if(iKey == 9) {
 		return PLUGIN_HANDLED;
@@ -466,7 +480,7 @@ public @Handel_SpritesMenu(iPlayer, iKey) {
 		}
 		default: {
 			g_sPlayerSprite[iPlayer][eSprite] = ArrayGetCell(g_aMenuItems[iPlayer], g_iMenuPosition[iPlayer] * SPRITES_PER_PAGE + iKey);
-			return Show_SpriteMenu(iPlayer, g_iMenuPosition[iPlayer]);
+			return Show_MainMenu(iPlayer);
 		}
 	}
 	return PLUGIN_HANDLED;
@@ -480,7 +494,7 @@ public @SetDefault(iPlayer) {
 }
 
 public create_trail(iPlayer) {
-	if(!is_user_alive(iPlayer) || g_sPlayerSprite[iPlayer][eEnable] == 0) {
+	if(!is_user_alive(iPlayer) || !g_sPlayerSprite[iPlayer][eEnable]) {
 		return false;
 	}
 
@@ -493,10 +507,10 @@ public create_trail(iPlayer) {
 	write_short(sSpriteData[eCacheId]); //sprite
 	write_byte(g_aMenuSpriteData[eMenuLife][eValue][g_sPlayerSprite[iPlayer][eSpriteLife]]); //life
 	write_byte(g_aMenuSpriteData[eMenuSize][eValue][g_sPlayerSprite[iPlayer][eSpriteSize]]); //size
-	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataRed])); //r
-	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataGreen])); //g
-	write_byte(str_to_num(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataBlue])); //b
-	write_byte(g_aMenuSpriteData[eMenuBright][eValue][g_sPlayerSprite[iPlayer][eSpriteBrightness]]); //Яркость
+	write_byte(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataRed]); //r
+	write_byte(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataGreen]); //g
+	write_byte(g_iDataColors[g_sPlayerSprite[iPlayer][eSpriteColor]][eColorDataBlue]); //b
+	write_byte(g_aMenuSpriteData[eMenuBright][eValue][g_sPlayerSprite[iPlayer][eSpriteBrightness]]); //Яркость*/
 	message_end();
 	
 	return true;
