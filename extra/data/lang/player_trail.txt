@@ -1,0 +1,81 @@
+[en]
+PT_MENU_MAIN_TITLE = Главное меню
+PT_MENU_MAIN_SPRITES = Спрайт: \r%s
+PT_MENU_MAIN_COLOR = Цвет: \r%l
+PT_MENU_MAIN_LIFE = Длина: \r%l
+PT_MENU_MAIN_SIZE = Размер: \r%l
+PT_MENU_MAIN_BRIGHT = Яркость: \r%l
+PT_MENU_MAIN_SET_DEFAULT = Установить по умолчанию
+PT_MENU_MAIN_DISABLE = Выключить
+PT_MENU_MAIN_ENABLE = Включить 
+
+PT_MENU_MAIN_COLOR_WHITE = Белый
+PT_MENU_MAIN_COLOR_RED = Красный
+PT_MENU_MAIN_COLOR_ORANGE = Оранжевый
+PT_MENU_MAIN_COLOR_YELLOW = Жёлтый
+PT_MENU_MAIN_COLOR_GREEN = Зелёный
+PT_MENU_MAIN_COLOR_OCEANE = Океан
+PT_MENU_MAIN_COLOR_BLUE = Синий
+PT_MENU_MAIN_COLOR_PURPLE = Фиолетовый
+
+PT_MENU_MAIN_LIFE_DEFAUL = По умолчанию
+PT_MENU_MAIN_LIFE_SHORT = Короткий
+PT_MENU_MAIN_LIFE_MIDDLE = Средний
+PT_MENU_MAIN_LIFE_LONG = Длинный
+
+PT_MENU_MAIN_SIZE_DEFAUL = По умолчанию
+PT_MENU_MAIN_SIZE_LITTLE = Маленький
+PT_MENU_MAIN_SIZE_MIDDLE = Средний
+PT_MENU_MAIN_SIZE_BIG = Большой
+
+PT_MENU_MAIN_BRIGHT_DEFAUL = По умолчанию
+PT_MENU_MAIN_BRIGHT_LITTLE = Тусклая
+PT_MENU_MAIN_BRIGHT_MIDDLE = Средняя
+PT_MENU_MAIN_BRIGHT_BIG = Яркая
+
+PT_MENU_SPRITE_TITLE = Меню выбора линии
+
+PT_MENU_NEXT = Вперёд
+PT_MENU_BACK = Назад
+PT_MENU_EXIT = Выход
+
+[ru]
+PT_MENU_MAIN_TITLE = Главное меню
+PT_MENU_MAIN_SPRITES = Спрайт: \r%s
+PT_MENU_MAIN_COLOR = Цвет: \r%l
+PT_MENU_MAIN_LIFE = Длина: \r%l
+PT_MENU_MAIN_SIZE = Размер: \r%l
+PT_MENU_MAIN_BRIGHT = Яркость: \r%l
+PT_MENU_MAIN_SET_DEFAULT = Установить по умолчанию
+PT_MENU_MAIN_DISABLE = Выключить
+PT_MENU_MAIN_ENABLE = Включить 
+
+PT_MENU_MAIN_COLOR_WHITE = Белый
+PT_MENU_MAIN_COLOR_RED = Красный
+PT_MENU_MAIN_COLOR_ORANGE = Оранжевый
+PT_MENU_MAIN_COLOR_YELLOW = Жёлтый
+PT_MENU_MAIN_COLOR_GREEN = Зелёный
+PT_MENU_MAIN_COLOR_OCEANE = Океан
+PT_MENU_MAIN_COLOR_BLUE = Синий
+PT_MENU_MAIN_COLOR_PURPLE = Фиолетовый
+
+PT_MENU_MAIN_LIFE_DEFAUL = По умолчанию
+PT_MENU_MAIN_LIFE_SHORT = Короткий
+PT_MENU_MAIN_LIFE_MIDDLE = Средний
+PT_MENU_MAIN_LIFE_LONG = Длинный
+
+PT_MENU_MAIN_SIZE_DEFAUL = По умолчанию
+PT_MENU_MAIN_SIZE_LITTLE = Маленький
+PT_MENU_MAIN_SIZE_MIDDLE = Средний
+PT_MENU_MAIN_SIZE_BIG = Большой
+
+PT_MENU_MAIN_BRIGHT_DEFAUL = По умолчанию
+PT_MENU_MAIN_BRIGHT_LITTLE = Тусклая
+PT_MENU_MAIN_BRIGHT_MIDDLE = Средняя
+PT_MENU_MAIN_BRIGHT_BIG = Яркая
+
+PT_MENU_SPRITE_TITLE = Меню выбора линии
+
+PT_MENU_NEXT = Вперёд
+PT_MENU_BACK = Назад
+PT_MENU_EXIT = Выход
